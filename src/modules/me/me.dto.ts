@@ -107,6 +107,11 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(HOME_MODES as unknown as string[])
   homeMode?: (typeof HOME_MODES)[number];
+
+  @ApiPropertyOptional({ description: 'Discover (clubs, and later friendship/event discovery). Off by default, unlike disabledFeatures which is opt-out.' })
+  @IsOptional()
+  @IsBoolean()
+  socialEnabled?: boolean;
 }
 
 export class LocalityQuery {

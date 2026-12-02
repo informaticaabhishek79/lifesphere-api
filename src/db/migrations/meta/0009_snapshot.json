@@ -1,6 +1,6 @@
 {
   "id": "8714c32b-114d-418d-a0c9-7c5a3d28f66d",
-  "prevId": "fb1aea46-4e54-4cb6-9610-04fc8b02b08b",
+  "prevId": "b96102b9-f8e1-4625-bfbb-4ae3f44a406f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5240,6 +5240,172 @@
           "tableTo": "notification_jobs",
           "columnsFrom": [
             "notification_job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.care_suggestions": {
+      "name": "care_suggestions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "target_user_id": {
+          "name": "target_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "proposed_by": {
+          "name": "proposed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "care_suggestion_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result_schedule_id": {
+          "name": "result_schedule_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "care_suggestion_target_idx": {
+          "name": "care_suggestion_target_idx",
+          "columns": [
+            {
+              "expression": "target_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "care_suggestion_by_idx": {
+          "name": "care_suggestion_by_idx",
+          "columns": [
+            {
+              "expression": "proposed_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "care_suggestions_target_user_id_users_id_fk": {
+          "name": "care_suggestions_target_user_id_users_id_fk",
+          "tableFrom": "care_suggestions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "target_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "care_suggestions_proposed_by_users_id_fk": {
+          "name": "care_suggestions_proposed_by_users_id_fk",
+          "tableFrom": "care_suggestions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "proposed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "care_suggestions_decided_by_users_id_fk": {
+          "name": "care_suggestions_decided_by_users_id_fk",
+          "tableFrom": "care_suggestions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "decided_by"
           ],
           "columnsTo": [
             "id"
@@ -11564,19 +11730,19 @@
           "notNull": true,
           "default": true
         },
-        "companion_chat_enabled": {
-          "name": "companion_chat_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "companion_chat_enabled": {
+          "name": "companion_chat_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
@@ -12407,6 +12573,16 @@
         "other"
       ]
     },
+    "public.care_suggestion_status": {
+      "name": "care_suggestion_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "approved",
+        "declined",
+        "withdrawn"
+      ]
+    },
     "public.case_event_kind": {
       "name": "case_event_kind",
       "schema": "public",
@@ -12525,7 +12701,8 @@
         "checkins.view",
         "checkins.alerts",
         "help.alerts",
-        "help.location"
+        "help.location",
+        "checkins.suggest"
       ]
     },
     "public.grant_status": {

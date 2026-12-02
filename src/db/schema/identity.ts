@@ -254,6 +254,12 @@ export const userPreferences = pgTable('user_preferences', {
   aiStoreHistory: boolean('ai_store_history').notNull().default(false),
   /** What the person said they use LifeSphere for: null = not chosen yet, 'standard', 'caregiver', 'cared_for'. */
   homeMode: varchar('home_mode', { length: 20 }),
+  /**
+   * Discover (clubs, and later friendship/companion/event discovery) is off by default, unlike the
+   * disabledFeatures list above which is opt-OUT. Discovery surfaces a social profile and group
+   * activity, so it gets a deliberate, separate opt-IN rather than being on until switched off.
+   */
+  socialEnabled: boolean('social_enabled').notNull().default(false),
   updatedAt: updatedAt(),
 });
 

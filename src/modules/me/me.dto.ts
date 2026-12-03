@@ -112,6 +112,11 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsBoolean()
   socialEnabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'LifeCompanions (friendship/activity matching). A separate, deliberate opt-in from socialEnabled above — off by default.' })
+  @IsOptional()
+  @IsBoolean()
+  companionEnabled?: boolean;
 }
 
 export class LocalityQuery {

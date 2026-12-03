@@ -10,6 +10,8 @@ import { Database, DB } from '../../db/db';
 import {
   comments,
   communityGroups,
+  companionMessages,
+  companionProfiles,
   contentReports,
   contentSnapshots,
   moderationActions,
@@ -24,7 +26,7 @@ import {
 } from '../../db/schema';
 import { NotificationsService } from '../notifications/notifications.service';
 
-export type TargetType = 'post' | 'comment' | 'user' | 'group' | 'provider' | 'service_request' | 'review';
+export type TargetType = 'post' | 'comment' | 'user' | 'group' | 'provider' | 'service_request' | 'review' | 'companion_profile' | 'companion_message';
 export type ReportReason = 'spam' | 'harassment' | 'hate' | 'fraud' | 'impersonation' | 'privacy' | 'unsafe' | 'misinformation' | 'other';
 export type ActionKind = 'hide' | 'remove' | 'restore' | 'warn' | 'suspend_posting' | 'suspend' | 'ban' | 'dismiss';
 
@@ -127,6 +129,14 @@ export class ModerationService {
       case 'service_request': {
         const [s] = await this.db.select().from(serviceRequests).where(eq(serviceRequests.id, targetId));
         return s ? { ownerId: s.requesterId, groupId: null, snapshot: { title: s.title, status: s.status } } : null;
+      }
+      case 'companion_profile': {
+        const [c] = await this.db.select().from(companionProfiles).where(eq(companionProfiles.userId, targetId));
+        return c ? { ownerId: c.userId, groupId: null, snapshot: { intent: c.intent, bio: c.bio, interests: c.interests } } : null;
+      }
+      case 'companion_message': {
+        const [m] = await this.db.select().from(companionMessages).where(eq(companionMessages.id, targetId));
+        return m ? { ownerId: m.senderId, groupId: null, snapshot: { body: m.body, recipientId: m.recipientId, createdAt: m.createdAt } } : null;
       }
     }
   }
@@ -267,6 +277,7 @@ export class ModerationService {
         if (dto.targetType === 'post') await tx.update(posts).set({ status: contentStatus, removedReason: contentStatus === 'removed' ? dto.reason : null }).where(eq(posts.id, dto.targetId));
         if (dto.targetType === 'comment') await tx.update(comments).set({ status: contentStatus }).where(eq(comments.id, dto.targetId));
         if (dto.targetType === 'review') await tx.update(providerReviews).set({ status: contentStatus }).where(eq(providerReviews.id, dto.targetId));
+        if (dto.targetType === 'companion_message') await tx.update(companionMessages).set({ status: contentStatus }).where(eq(companionMessages.id, dto.targetId));
         if (dto.targetType === 'group' && dto.action !== 'restore') await tx.update(communityGroups).set({ status: 'suspended' }).where(eq(communityGroups.id, dto.targetId));
         if (dto.targetType === 'group' && dto.action === 'restore') await tx.update(communityGroups).set({ status: 'active' }).where(eq(communityGroups.id, dto.targetId));
         if (dto.targetType === 'provider' && dto.action !== 'restore') await tx.update(serviceProviders).set({ status: 'suspended' }).where(eq(serviceProviders.id, dto.targetId));
@@ -360,6 +371,7 @@ export class ModerationService {
       if (a.targetType === 'post') await this.db.update(posts).set({ status: 'published', removedReason: null }).where(eq(posts.id, a.targetId));
       if (a.targetType === 'comment') await this.db.update(comments).set({ status: 'published' }).where(eq(comments.id, a.targetId));
       if (a.targetType === 'review') await this.db.update(providerReviews).set({ status: 'published' }).where(eq(providerReviews.id, a.targetId));
+      if (a.targetType === 'companion_message') await this.db.update(companionMessages).set({ status: 'published' }).where(eq(companionMessages.id, a.targetId));
       await this.db.update(userSanctions).set({ liftedAt: new Date(), liftedBy: actor.userId }).where(eq(userSanctions.actionId, a.id));
       if (a.action === 'ban' && a.targetUserId) await this.db.update(users).set({ status: 'active', disabledReason: null }).where(eq(users.id, a.targetUserId));
     }

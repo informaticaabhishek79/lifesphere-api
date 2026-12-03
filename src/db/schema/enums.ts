@@ -145,6 +145,10 @@ export const civicCategory = pgEnum('civic_category', [
 ]);
 export const civicStatus = pgEnum('civic_status', ['draft', 'reported_by_user', 'in_progress', 'resolved', 'closed']);
 
+// ---------- LifeSocial ----------
+/** Who can see a social profile and its feed beyond accepted followers. Default is the narrower option. */
+export const socialVisibility = pgEnum('social_visibility', ['public', 'followers_only']);
+
 // ---------- Moderation ----------
 export const reportTargetType = pgEnum('report_target_type', [
   'post',

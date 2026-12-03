@@ -78,6 +78,13 @@
       "when": 1796216295714,
       "tag": "0010_social_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796274688749,
+      "tag": "0011_lifesocial_phase2",
+      "breakpoints": true
     }
   ]
 }

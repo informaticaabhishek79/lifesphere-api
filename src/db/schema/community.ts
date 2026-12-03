@@ -91,9 +91,8 @@ export const posts = pgTable(
   'posts',
   {
     id: id(),
-    groupId: uuid('group_id')
-      .notNull()
-      .references(() => communityGroups.id, { onDelete: 'cascade' }),
+    /** Null for a LifeSocial personal-feed post (not tied to any Community group). */
+    groupId: uuid('group_id').references(() => communityGroups.id, { onDelete: 'cascade' }),
     authorId: uuid('author_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),

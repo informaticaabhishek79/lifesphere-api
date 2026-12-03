@@ -30,6 +30,8 @@ import { ConsumerService } from './consumer/consumer.service';
 import { CivicController, CommunityController } from './community/community.controller';
 import { CommunityService } from './community/community.service';
 import { ModerationService } from './moderation/moderation.service';
+import { SocialController } from './social/social.controller';
+import { SocialService } from './social/social.service';
 import { ProviderPortalController, ServiceRequestsController, ServicesController } from './services/services.controller';
 import { ServicesService } from './services/services.service';
 import { AssistantController, KnowledgeController } from './knowledge/knowledge.controller';
@@ -72,6 +74,7 @@ export const FEATURE_CONTROLLERS = [
   ConsumerController,
   CommunityController,
   CivicController,
+  SocialController,
   ServicesController,
   ServiceRequestsController,
   ProviderPortalController,
@@ -103,6 +106,7 @@ export const FEATURE_PROVIDERS = [
   ConsumerService,
   ModerationService,
   CommunityService,
+  SocialService,
   ServicesService,
   KnowledgeService,
   AdminService,

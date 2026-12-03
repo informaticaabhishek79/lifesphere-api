@@ -20,6 +20,7 @@ import {
   notificationCategory,
   otpChannel,
   otpPurpose,
+  socialVisibility,
   staffRole,
   themePreference,
   userStatus,
@@ -213,9 +214,33 @@ export const userProfiles = pgTable('user_profiles', {
   discoverable: boolean('discoverable').notNull().default(false),
   localityId: uuid('locality_id').references(() => localities.id, { onDelete: 'set null' }),
   bio: varchar('bio', { length: 280 }),
+  /** LifeSocial only. Who can see this profile and its posts beyond accepted followers. */
+  socialVisibility: socialVisibility('social_visibility').notNull().default('followers_only'),
+  /**
+   * LifeSocial only, non-negotiable default per the isolation requirement: a social profile is
+   * invisible to (and can't be found or followed by) anyone already in the user's FamilyCare circle
+   * (trusted contacts), both ways, with no side-channel override. The only way out is the user
+   * consciously flipping this switch off on their own profile. Enforced in SocialService.
+   */
+  hideFromCareCircle: boolean('hide_from_care_circle').notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// ---------------------------------------------------------------- LifeSocial (personal feed)
+export const socialFollows = pgTable(
+  'social_follows',
+  {
+    followerId: uuid('follower_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    followeeId: uuid('followee_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.followerId, t.followeeId] }), index('social_follows_followee_idx').on(t.followeeId)],
+);
 
 export type AccessibilitySettings = {
   textScale: number; // 1.0 - 2.0

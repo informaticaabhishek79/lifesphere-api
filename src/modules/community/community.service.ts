@@ -157,7 +157,7 @@ export class CommunityService {
     return { ...g, membership: m, canRead: await this.policy.canReadGroup(actor.userId, id) };
   }
 
-  private async requireGroupAdmin(actor: Actor, id: string, allowModerator = false) {
+  private async requireGroupAdmin(actor: Actor, id: string | null, allowModerator = false) {
     const m = await this.policy.groupMembership(actor.userId, id);
     const roles = allowModerator ? ['owner', 'admin', 'moderator'] : ['owner', 'admin'];
     if (!m || m.status !== 'active' || !roles.includes(m.role)) throw notFound('Group');
@@ -605,11 +605,13 @@ export class CommunityService {
   async canSeeTarget(actor: Actor, type: TargetType, id: string): Promise<boolean> {
     if (type === 'post') {
       const [p] = await this.db.select().from(posts).where(eq(posts.id, id));
-      return !!p && p.status !== 'deleted' && (await this.policy.canReadGroup(actor.userId, p.groupId));
+      // groupId is null for LifeSocial personal-feed posts (not a Community group post) — those are
+      // always reportable by anyone who can see them at all; club-level visibility doesn't apply.
+      return !!p && p.status !== 'deleted' && (p.groupId === null || (await this.policy.canReadGroup(actor.userId, p.groupId)));
     }
     if (type === 'comment') {
       const [c] = await this.db.select({ groupId: posts.groupId }).from(comments).innerJoin(posts, eq(posts.id, comments.postId)).where(eq(comments.id, id));
-      return !!c && (await this.policy.canReadGroup(actor.userId, c.groupId));
+      return !!c && (c.groupId === null || (await this.policy.canReadGroup(actor.userId, c.groupId)));
     }
     if (type === 'group') {
       const [g] = await this.db.select().from(communityGroups).where(eq(communityGroups.id, id));

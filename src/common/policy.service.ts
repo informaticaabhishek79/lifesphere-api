@@ -140,6 +140,19 @@ export class PolicyService {
     return !!row;
   }
 
+  /**
+   * LifeSocial isolation primitive: are these two people already in each other's FamilyCare circle?
+   * Checked bidirectionally (either side may hold the trusted-contact row). Used to enforce the
+   * non-negotiable default that a social profile is invisible to anyone already in the user's
+   * FamilyCare circle — see SocialService. This is the one, explicit, audited place a social-facing
+   * check is allowed to read FamilyCare data; it never joins social/companion tables with care_*
+   * tables directly, and never returns anything beyond a boolean.
+   */
+  async isInCareCircle(a: string, b: string): Promise<boolean> {
+    if (a === b) return false;
+    return (await this.isTrustedContact(a, b)) || (await this.isTrustedContact(b, a));
+  }
+
   // ------------------------------------------------------------ tasks
   /**
    * Task visibility:
@@ -166,7 +179,10 @@ export class PolicyService {
   }
 
   // ------------------------------------------------------------ community
-  async groupMembership(userId: string, groupId: string) {
+  // groupId is null for a LifeSocial personal-feed post (not a Community group post); these all
+  // safely resolve to "not a group" rather than erroring, since posts.groupId is nullable.
+  async groupMembership(userId: string, groupId: string | null) {
+    if (!groupId) return null;
     const [row] = await this.db
       .select({ role: groupMemberships.role, status: groupMemberships.status })
       .from(groupMemberships)
@@ -176,7 +192,8 @@ export class PolicyService {
   }
 
   /** Can the user read the group's posts? Public groups: anyone signed in. Others: active members. */
-  async canReadGroup(userId: string, groupId: string) {
+  async canReadGroup(userId: string, groupId: string | null) {
+    if (!groupId) return false;
     const [g] = await this.db
       .select({ visibility: communityGroups.visibility, status: communityGroups.status })
       .from(communityGroups)
@@ -189,7 +206,7 @@ export class PolicyService {
     return m?.status === 'active';
   }
 
-  async isGroupStaff(userId: string, groupId: string) {
+  async isGroupStaff(userId: string, groupId: string | null) {
     const m = await this.groupMembership(userId, groupId);
     return !!m && m.status === 'active' && ['owner', 'admin', 'moderator'].includes(m.role);
   }

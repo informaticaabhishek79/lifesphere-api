@@ -127,6 +127,7 @@ export class MeService {
       aiStoreHistory: p.aiStoreHistory,
       homeMode: (p.homeMode as 'standard' | 'caregiver' | 'cared_for' | null) ?? null,
       socialEnabled: p.socialEnabled,
+      companionEnabled: p.companionEnabled,
     };
   }
 
@@ -173,6 +174,7 @@ export class MeService {
     if (dto.aiStoreHistory !== undefined) patch.aiStoreHistory = dto.aiStoreHistory;
     if (dto.homeMode !== undefined) patch.homeMode = dto.homeMode;
     if (dto.socialEnabled !== undefined) patch.socialEnabled = dto.socialEnabled;
+    if (dto.companionEnabled !== undefined) patch.companionEnabled = dto.companionEnabled;
     const [p] = await this.db.update(userPreferences).set(patch).where(eq(userPreferences.userId, actor.userId)).returning();
     return this.prefsOut(p);
   }

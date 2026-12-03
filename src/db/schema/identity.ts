@@ -285,6 +285,12 @@ export const userPreferences = pgTable('user_preferences', {
    * activity, so it gets a deliberate, separate opt-IN rather than being on until switched off.
    */
   socialEnabled: boolean('social_enabled').notNull().default(false),
+  /**
+   * LifeCompanions (friendship/activity matching) is a separate, deliberate opt-in from
+   * socialEnabled above — a materially higher-risk surface (mutual-consent messaging with
+   * strangers) that a user should consent to on its own, not inherit from turning Discover on.
+   */
+  companionEnabled: boolean('companion_enabled').notNull().default(false),
   updatedAt: updatedAt(),
 });
 

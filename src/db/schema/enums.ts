@@ -149,6 +149,12 @@ export const civicStatus = pgEnum('civic_status', ['draft', 'reported_by_user', 
 /** Who can see a social profile and its feed beyond accepted followers. Default is the narrower option. */
 export const socialVisibility = pgEnum('social_visibility', ['public', 'followers_only']);
 
+// ---------- LifeCompanions ----------
+/** What a companion profile is looking for. Dating mode is deliberately not a value here yet (Phase 3 scope: friendship/activity only). */
+export const companionIntent = pgEnum('companion_intent', ['friendship', 'activity']);
+/** Lifecycle of a one-way expression of interest between two companion profiles. */
+export const companionInterestStatus = pgEnum('companion_interest_status', ['pending', 'matched', 'declined', 'withdrawn']);
+
 // ---------- Moderation ----------
 export const reportTargetType = pgEnum('report_target_type', [
   'post',
@@ -158,6 +164,8 @@ export const reportTargetType = pgEnum('report_target_type', [
   'provider',
   'service_request',
   'review',
+  'companion_profile',
+  'companion_message',
 ]);
 export const reportReason = pgEnum('report_reason', [
   'spam',

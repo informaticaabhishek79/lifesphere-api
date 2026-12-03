@@ -13,6 +13,8 @@
     "db:migrate": "node --env-file-if-exists=.env -r ts-node/register/transpile-only src/db/migrate.ts",
     "db:migrate:prod": "node --env-file-if-exists=.env dist/db/migrate.js",
     "db:seed": "node --env-file-if-exists=.env -r ts-node/register/transpile-only src/db/seed.ts",
+    "db:seed:clubs": "node --env-file-if-exists=.env -r ts-node/register/transpile-only src/db/seed-clubs.ts",
+    "db:seed:clubs:prod": "node --env-file-if-exists=.env dist/db/seed-clubs.js",
     "openapi": "node --env-file-if-exists=.env -r ts-node/register/transpile-only scripts/export-openapi.ts && node scripts/endpoint-inventory.js",
     "test": "jest --runInBand",
     "test:e2e": "jest --runInBand test/e2e",

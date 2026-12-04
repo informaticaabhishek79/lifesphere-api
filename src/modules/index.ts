@@ -34,6 +34,10 @@ import { SocialController } from './social/social.controller';
 import { SocialService } from './social/social.service';
 import { CompanionController } from './companions/companion.controller';
 import { CompanionService } from './companions/companion.service';
+import { TripsController } from './experiences/trips.controller';
+import { TripsService } from './experiences/trips.service';
+import { EventsController } from './experiences/events.controller';
+import { EventsService } from './experiences/events.service';
 import { ProviderPortalController, ServiceRequestsController, ServicesController } from './services/services.controller';
 import { ServicesService } from './services/services.service';
 import { AssistantController, KnowledgeController } from './knowledge/knowledge.controller';
@@ -78,6 +82,8 @@ export const FEATURE_CONTROLLERS = [
   CivicController,
   SocialController,
   CompanionController,
+  TripsController,
+  EventsController,
   ServicesController,
   ServiceRequestsController,
   ProviderPortalController,
@@ -111,6 +117,8 @@ export const FEATURE_PROVIDERS = [
   CommunityService,
   SocialService,
   CompanionService,
+  TripsService,
+  EventsService,
   ServicesService,
   KnowledgeService,
   AdminService,

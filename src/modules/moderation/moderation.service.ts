@@ -20,13 +20,15 @@ import {
   providerReviews,
   serviceProviders,
   serviceRequests,
+  events,
+  trips,
   userProfiles,
   userSanctions,
   users,
 } from '../../db/schema';
 import { NotificationsService } from '../notifications/notifications.service';
 
-export type TargetType = 'post' | 'comment' | 'user' | 'group' | 'provider' | 'service_request' | 'review' | 'companion_profile' | 'companion_message';
+export type TargetType = 'post' | 'comment' | 'user' | 'group' | 'provider' | 'service_request' | 'review' | 'companion_profile' | 'companion_message' | 'trip' | 'event';
 export type ReportReason = 'spam' | 'harassment' | 'hate' | 'fraud' | 'impersonation' | 'privacy' | 'unsafe' | 'misinformation' | 'other';
 export type ActionKind = 'hide' | 'remove' | 'restore' | 'warn' | 'suspend_posting' | 'suspend' | 'ban' | 'dismiss';
 
@@ -137,6 +139,14 @@ export class ModerationService {
       case 'companion_message': {
         const [m] = await this.db.select().from(companionMessages).where(eq(companionMessages.id, targetId));
         return m ? { ownerId: m.senderId, groupId: null, snapshot: { body: m.body, recipientId: m.recipientId, createdAt: m.createdAt } } : null;
+      }
+      case 'trip': {
+        const [t2] = await this.db.select().from(trips).where(eq(trips.id, targetId));
+        return t2 ? { ownerId: t2.organiserId, groupId: null, snapshot: { title: t2.title, description: t2.description, destination: t2.destination, status: t2.status } } : null;
+      }
+      case 'event': {
+        const [e] = await this.db.select().from(events).where(eq(events.id, targetId));
+        return e ? { ownerId: e.organiserId, groupId: null, snapshot: { title: e.title, description: e.description, locationText: e.locationText, status: e.status } } : null;
       }
     }
   }

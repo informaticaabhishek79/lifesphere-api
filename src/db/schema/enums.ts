@@ -155,6 +155,18 @@ export const companionIntent = pgEnum('companion_intent', ['friendship', 'activi
 /** Lifecycle of a one-way expression of interest between two companion profiles. */
 export const companionInterestStatus = pgEnum('companion_interest_status', ['pending', 'matched', 'declined', 'withdrawn']);
 
+// ---------- LifeExperiences ----------
+/** A trip stays joinable until the organiser closes it, cancels it, or it's past; no dating/matching semantics here — just travel-companion coordination. */
+export const tripStatus = pgEnum('trip_status', ['open', 'closed', 'cancelled', 'completed']);
+/** No waitlist for trips (unlike events) — once capacity is hit, joining is simply blocked. See experiences.ts doc comment. */
+export const tripParticipantStatus = pgEnum('trip_participant_status', ['joined', 'left', 'removed']);
+export const tripParticipantRole = pgEnum('trip_participant_role', ['organiser', 'participant']);
+
+// ---------- LifeEvents ----------
+export const eventStatus = pgEnum('event_status', ['scheduled', 'cancelled', 'completed']);
+/** 'waitlisted' is assigned automatically when capacity is full; promoted to 'registered' when a spot frees up. */
+export const eventRegistrationStatus = pgEnum('event_registration_status', ['registered', 'waitlisted', 'cancelled']);
+
 // ---------- Moderation ----------
 export const reportTargetType = pgEnum('report_target_type', [
   'post',
@@ -166,6 +178,8 @@ export const reportTargetType = pgEnum('report_target_type', [
   'review',
   'companion_profile',
   'companion_message',
+  'trip',
+  'event',
 ]);
 export const reportReason = pgEnum('report_reason', [
   'spam',

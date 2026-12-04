@@ -23,6 +23,7 @@ export interface CreateEventInput {
   allDay?: boolean;
   locationText?: string;
   recurrenceRule?: string;
+  color?: string | null;
   householdId?: string;
   visibility?: 'private' | 'household' | 'shared';
   attendeeUserIds?: string[];
@@ -107,6 +108,7 @@ export class CalendarService {
           allDay: dto.allDay ?? false,
           locationText: dto.locationText,
           recurrenceRule: rule,
+          color: dto.color ? dto.color.toLowerCase() : null,
           visibility,
           visitForUserId: dto.visitForUserId ?? null,
           createdBy: actor.userId,
@@ -215,6 +217,7 @@ export class CalendarService {
         ...(dto.kind ? { kind: dto.kind } : {}),
         ...(dto.allDay !== undefined ? { allDay: dto.allDay } : {}),
         ...(dto.locationText !== undefined ? { locationText: dto.locationText } : {}),
+        ...(dto.color !== undefined ? { color: dto.color ? dto.color.toLowerCase() : null } : {}),
         ...(dto.visibility ? { visibility: dto.visibility } : {}),
         startsAt,
         endsAt,

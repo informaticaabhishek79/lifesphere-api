@@ -136,6 +136,20 @@ describe('LifeOS & SmartHousehold', () => {
     expect(theirs.body.items.map((e: { id: string }) => e.id)).toContain(shared.body.id);
   });
 
+  it('calendar: optional display colour is saved, validated, and can be cleared', async () => {
+    const ev = await ctx.http.post('/v1/calendar/events').set(auth(a)).send({ title: 'Family dinner', kind: 'visit', startsAt: '2026-12-04T13:30:00Z', color: '#F472B6' }).expect(201);
+    expect(ev.body.color).toBe('#f472b6');
+    const plain = await ctx.http.post('/v1/calendar/events').set(auth(a)).send({ title: 'Dentist', startsAt: '2026-12-05T05:30:00Z' }).expect(201);
+    expect(plain.body.color).toBeNull();
+    await ctx.http.post('/v1/calendar/events').set(auth(a)).send({ title: 'Bad', startsAt: '2026-12-05T05:30:00Z', color: 'red' }).expect(400);
+    const range = await ctx.http.get('/v1/calendar/events?from=2026-12-01T00:00:00Z&to=2026-12-31T00:00:00Z').set(auth(a)).expect(200);
+    expect(range.body.items.find((e: { id: string }) => e.id === ev.body.id).color).toBe('#f472b6');
+    const changed = await ctx.http.patch(`/v1/calendar/events/${ev.body.id}`).set(auth(a)).send({ color: '#60a5fa' }).expect(200);
+    expect(changed.body.color).toBe('#60a5fa');
+    const cleared = await ctx.http.patch(`/v1/calendar/events/${ev.body.id}`).set(auth(a)).send({ color: null }).expect(200);
+    expect(cleared.body.color).toBeNull();
+  });
+
   it('inventory + maintenance schedule advances when logged; daily tick notifies', async () => {
     const item = await ctx.http.post('/v1/inventory').set(auth(a)).send({ name: 'Water purifier', category: 'appliance', brand: 'Kent' }).expect(201);
     const today = new Date().toISOString().slice(0, 10);

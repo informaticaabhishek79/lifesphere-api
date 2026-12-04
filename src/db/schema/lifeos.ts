@@ -199,6 +199,8 @@ export const calendarEvents = pgTable(
     /** Free text such as "Clinic, Sector 12". Not a home address. */
     locationText: varchar('location_text', { length: 200 }),
     recurrenceRule: varchar('recurrence_rule', { length: 300 }),
+    /** Optional display colour chosen by the person, "#rrggbb". Null = colour by kind. */
+    color: varchar('color', { length: 7 }),
     visibility: taskVisibility('visibility').notNull().default('private'),
     /** For visits: the person being visited (usually the owner). */
     visitForUserId: uuid('visit_for_user_id').references(() => users.id, { onDelete: 'set null' }),

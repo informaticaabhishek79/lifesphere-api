@@ -313,6 +313,7 @@ export const homeInventoryItems = pgTable(
     purchaseDate: date('purchase_date'),
     warrantyExpiresOn: date('warranty_expires_on'),
     notes: text('notes'),
+    archivedAt: ts('archived_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),

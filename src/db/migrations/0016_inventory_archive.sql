@@ -1,0 +1,1 @@
+ALTER TABLE "home_inventory_items" ADD COLUMN "archived_at" timestamp with time zone;

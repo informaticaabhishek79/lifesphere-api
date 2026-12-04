@@ -162,6 +162,23 @@ describe('LifeOS & SmartHousehold', () => {
     expect(detail.body.records).toHaveLength(1);
   });
 
+  it('inventory: archived items are hidden by default, listed on request, restorable, and send no reminders', async () => {
+    const item = await ctx.http.post('/v1/inventory').set(auth(a)).send({ name: 'Old geyser', category: 'appliance' }).expect(201);
+    expect(item.body.archivedAt).toBeNull();
+    const today = new Date().toISOString().slice(0, 10);
+    await ctx.http.post(`/v1/inventory/${item.body.id}/schedules`).set(auth(a)).send({ title: 'Descale', intervalDays: 180, nextDueOn: today }).expect(201);
+    const archived = await ctx.http.patch(`/v1/inventory/${item.body.id}`).set(auth(a)).send({ archived: true }).expect(200);
+    expect(archived.body.archivedAt).not.toBeNull();
+    const ids = (r: { body: { id: string }[] }) => r.body.map((i) => i.id);
+    expect(ids(await ctx.http.get('/v1/inventory').set(auth(a)).expect(200))).not.toContain(item.body.id);
+    expect(ids(await ctx.http.get('/v1/inventory?includeArchived=true').set(auth(a)).expect(200))).toContain(item.body.id);
+    expect(await ctx.app.get(HouseholdToolsService).maintenanceTick()).toBe(0);
+    const restored = await ctx.http.patch(`/v1/inventory/${item.body.id}`).set(auth(a)).send({ archived: false }).expect(200);
+    expect(restored.body.archivedAt).toBeNull();
+    expect(ids(await ctx.http.get('/v1/inventory').set(auth(a)).expect(200))).toContain(item.body.id);
+    expect(await ctx.app.get(HouseholdToolsService).maintenanceTick()).toBeGreaterThanOrEqual(1);
+  });
+
   it('budget lines are manual and high-level only', async () => {
     await ctx.http.post('/v1/budgets').set(auth(a)).send({ month: '2026-10-15', category: 'Food', plannedAmount: 100 }).expect(400);
     const line = await ctx.http.post('/v1/budgets').set(auth(a)).send({ month: '2026-10-01', category: 'Food', plannedAmount: 8000 }).expect(201);

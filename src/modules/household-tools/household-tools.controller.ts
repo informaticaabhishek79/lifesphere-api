@@ -57,10 +57,14 @@ export class InventoryDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() householdId?: string;
 }
 
-class UpdateInventoryDto extends PartialType(OmitType(InventoryDto, ['householdId'] as const)) {}
+class UpdateInventoryDto extends PartialType(OmitType(InventoryDto, ['householdId'] as const)) {
+  /** Archive (true) or restore (false) the item. Archived items are hidden by default and send no maintenance reminders. */
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() archived?: boolean;
+}
 
 class InventoryQuery extends HouseholdScopeQuery {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) category?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['true', 'false']) includeArchived?: 'true' | 'false';
 }
 
 export class MaintenanceScheduleDto {
@@ -165,7 +169,7 @@ export class InventoryController {
 
   @Get()
   list(@CurrentActor() actor: Actor, @Query() q: InventoryQuery) {
-    return this.svc.inventory(actor, q.householdId, q.category);
+    return this.svc.inventory(actor, q.householdId, q.category, q.includeArchived === 'true');
   }
 
   @Post()

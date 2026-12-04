@@ -181,7 +181,7 @@ export class HouseholdToolsService {
   }
 
   // ------------------------------------------------------------------ inventory
-  async inventory(actor: Actor, householdId?: string, category?: string) {
+  async inventory(actor: Actor, householdId?: string, category?: string, includeArchived = false) {
     const { hh } = await this.scopeFilter(actor, householdId);
     return this.db
       .select()
@@ -193,6 +193,7 @@ export class HouseholdToolsService {
             ? eq(homeInventoryItems.householdId, householdId)
             : or(and(eq(homeInventoryItems.ownerUserId, actor.userId), isNull(homeInventoryItems.householdId)), hh.length ? inArray(homeInventoryItems.householdId, hh) : undefined),
           category ? eq(homeInventoryItems.category, category) : undefined,
+          includeArchived ? undefined : isNull(homeInventoryItems.archivedAt),
         ),
       )
       .orderBy(asc(homeInventoryItems.name))
@@ -233,9 +234,10 @@ export class HouseholdToolsService {
     return { ...i, schedules, records, purchases: linkedPurchases };
   }
 
-  async updateItem2(actor: Actor, id: string, dto: InventoryInput) {
+  async updateItem2(actor: Actor, id: string, dto: InventoryInput & { archived?: boolean }) {
     await this.invItem(actor, id);
-    const [i] = await this.db.update(homeInventoryItems).set(this.inventoryFields(dto)).where(eq(homeInventoryItems.id, id)).returning();
+    const set = { ...this.inventoryFields(dto), ...(dto.archived !== undefined ? { archivedAt: dto.archived ? new Date() : null } : {}) };
+    const [i] = await this.db.update(homeInventoryItems).set(set).where(eq(homeInventoryItems.id, id)).returning();
     return i;
   }
 
@@ -300,6 +302,7 @@ export class HouseholdToolsService {
         and(
           eq(maintenanceSchedules.active, true),
           isNull(homeInventoryItems.deletedAt),
+          isNull(homeInventoryItems.archivedAt),
           lte(maintenanceSchedules.nextDueOn, sql`(current_date + ${maintenanceSchedules.reminderLeadDays})`),
           or(isNull(maintenanceSchedules.lastReminderFor), sql`${maintenanceSchedules.lastReminderFor} <> ${maintenanceSchedules.nextDueOn}`),
         ),

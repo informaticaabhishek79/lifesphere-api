@@ -22,13 +22,14 @@ import {
   serviceRequests,
   events,
   trips,
+  storyEntries,
   userProfiles,
   userSanctions,
   users,
 } from '../../db/schema';
 import { NotificationsService } from '../notifications/notifications.service';
 
-export type TargetType = 'post' | 'comment' | 'user' | 'group' | 'provider' | 'service_request' | 'review' | 'companion_profile' | 'companion_message' | 'trip' | 'event';
+export type TargetType = 'post' | 'comment' | 'user' | 'group' | 'provider' | 'service_request' | 'review' | 'companion_profile' | 'companion_message' | 'trip' | 'event' | 'story_entry';
 export type ReportReason = 'spam' | 'harassment' | 'hate' | 'fraud' | 'impersonation' | 'privacy' | 'unsafe' | 'misinformation' | 'other';
 export type ActionKind = 'hide' | 'remove' | 'restore' | 'warn' | 'suspend_posting' | 'suspend' | 'ban' | 'dismiss';
 
@@ -147,6 +148,10 @@ export class ModerationService {
       case 'event': {
         const [e] = await this.db.select().from(events).where(eq(events.id, targetId));
         return e ? { ownerId: e.organiserId, groupId: null, snapshot: { title: e.title, description: e.description, locationText: e.locationText, status: e.status } } : null;
+      }
+      case 'story_entry': {
+        const [s] = await this.db.select().from(storyEntries).where(eq(storyEntries.id, targetId));
+        return s ? { ownerId: s.authorId, groupId: null, snapshot: { title: s.title, body: s.body, visibility: s.visibility, createdAt: s.createdAt } } : null;
       }
     }
   }

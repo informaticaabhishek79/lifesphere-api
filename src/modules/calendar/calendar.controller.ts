@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, ApiTags, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { Actor, CurrentActor } from '../../common/auth-context';
 import { CalendarService } from './calendar.service';
 
@@ -17,6 +17,10 @@ export class CreateCalendarEventDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() allDay?: boolean;
   @ApiPropertyOptional({ description: 'Place description (not a home address)' }) @IsOptional() @IsString() @MaxLength(200) locationText?: string;
   @ApiPropertyOptional({ example: 'FREQ=WEEKLY;BYDAY=SU' }) @IsOptional() @IsString() @MaxLength(300) recurrenceRule?: string;
+  @ApiPropertyOptional({ example: '#8b5cf6', nullable: true, description: 'Display colour as #rrggbb; null clears it (colour by kind).' })
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'color must be a hex colour like #8b5cf6' })
+  color?: string | null;
   @ApiPropertyOptional() @IsOptional() @IsUUID() householdId?: string;
   @ApiPropertyOptional({ enum: VIS }) @IsOptional() @IsIn(VIS as unknown as string[]) visibility?: (typeof VIS)[number];
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsUUID('all', { each: true }) @ArrayMaxSize(30) attendeeUserIds?: string[];

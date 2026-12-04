@@ -167,6 +167,9 @@ export const eventStatus = pgEnum('event_status', ['scheduled', 'cancelled', 'co
 /** 'waitlisted' is assigned automatically when capacity is full; promoted to 'registered' when a spot frees up. */
 export const eventRegistrationStatus = pgEnum('event_registration_status', ['registered', 'waitlisted', 'cancelled']);
 
+// ---------- LifeStories ----------
+export const storyEntryVisibility = pgEnum('story_entry_visibility', ['private', 'shared']);
+
 // ---------- Moderation ----------
 export const reportTargetType = pgEnum('report_target_type', [
   'post',
@@ -180,6 +183,7 @@ export const reportTargetType = pgEnum('report_target_type', [
   'companion_message',
   'trip',
   'event',
+  'story_entry',
 ]);
 export const reportReason = pgEnum('report_reason', [
   'spam',

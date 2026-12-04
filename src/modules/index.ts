@@ -38,6 +38,8 @@ import { TripsController } from './experiences/trips.controller';
 import { TripsService } from './experiences/trips.service';
 import { EventsController } from './experiences/events.controller';
 import { EventsService } from './experiences/events.service';
+import { StoriesController } from './stories/stories.controller';
+import { StoriesService } from './stories/stories.service';
 import { ProviderPortalController, ServiceRequestsController, ServicesController } from './services/services.controller';
 import { ServicesService } from './services/services.service';
 import { AssistantController, KnowledgeController } from './knowledge/knowledge.controller';
@@ -84,6 +86,7 @@ export const FEATURE_CONTROLLERS = [
   CompanionController,
   TripsController,
   EventsController,
+  StoriesController,
   ServicesController,
   ServiceRequestsController,
   ProviderPortalController,
@@ -119,6 +122,7 @@ export const FEATURE_PROVIDERS = [
   CompanionService,
   TripsService,
   EventsService,
+  StoriesService,
   ServicesService,
   KnowledgeService,
   AdminService,

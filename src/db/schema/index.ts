@@ -10,3 +10,4 @@ export * from './knowledge';
 export * from './agents';
 export * from './inbox';
 export * from './companions';
+export * from './experiences';

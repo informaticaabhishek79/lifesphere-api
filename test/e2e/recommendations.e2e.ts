@@ -47,6 +47,16 @@ describe('Recommendations: clubs to join and people to follow', () => {
     expect(ids.indexOf(groupA)).toBeLessThan(ids.indexOf(groupB));
   });
 
+  it('club cards carry the visibility and the number of published posts', async () => {
+    await ctx.http.post(`/v1/community/groups/${groupB}/posts`).set(auth(carol)).send({ body: 'This month: short stories' }).expect(201);
+    await ctx.http.post(`/v1/community/groups/${groupB}/posts`).set(auth(carol)).send({ body: 'Meeting on Sunday' }).expect(201);
+    const rec = (await ctx.http.get('/v1/recommendations/clubs').set(auth(alice)).expect(200)).body.items.find((g: { id: string }) => g.id === groupB);
+    expect(rec.postCount).toBe(2);
+    expect(rec.visibility).toBe('public');
+    const list = (await ctx.http.get('/v1/community/groups').query({ category: 'reading' }).set(auth(alice)).expect(200)).body.items;
+    expect(list.find((g: { id: string }) => g.id === groupB).postCount).toBe(2);
+  });
+
   it('a club the user already joined never appears in their own recommendations', async () => {
     await ctx.http.post(`/v1/community/groups/${groupA}/join`).set(auth(alice)).expect(200);
     const res = await ctx.http.get('/v1/recommendations/clubs').set(auth(alice)).expect(200);

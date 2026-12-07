@@ -121,7 +121,21 @@ export class CommunityService {
     const mine = ids.length
       ? await this.db.select().from(groupMemberships).where(and(eq(groupMemberships.userId, actor.userId), inArray(groupMemberships.groupId, ids)))
       : [];
-    return { ...page, items: page.items.map((g) => ({ ...g, membership: mine.find((m) => m.groupId === g.id) ?? null })) };
+    const postCounts = await this.publishedPostCounts(ids);
+    return { ...page, items: page.items.map((g) => ({ ...g, postCount: postCounts.get(g.id) ?? 0, membership: mine.find((m) => m.groupId === g.id) ?? null })) };
+  }
+
+  /** Published posts per group, for the counts shown on group and club cards. */
+  async publishedPostCounts(groupIds: string[]) {
+    const out = new Map<string, number>();
+    if (!groupIds.length) return out;
+    const rows = await this.db
+      .select({ groupId: posts.groupId, n: sql<number>`count(*)::int` })
+      .from(posts)
+      .where(and(inArray(posts.groupId, groupIds), eq(posts.status, 'published')))
+      .groupBy(posts.groupId);
+    for (const r of rows) if (r.groupId) out.set(r.groupId, r.n);
+    return out;
   }
 
   async createGroup(actor: Actor, dto: GroupInput & { name: string }) {

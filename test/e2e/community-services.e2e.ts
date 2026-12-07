@@ -153,6 +153,29 @@ describe('Community, moderation, local services', () => {
     expect(shared.body.kind).toBe('civic_info');
   });
 
+  it('civic issues: photos are saved, listed flat, replaced, and carried to the shared post', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const up = async (u: typeof member) => (await ctx.http.post('/v1/attachments?purpose=civic').set(auth(u)).attach('file', png, 'issue.png').expect(201)).body.id as string;
+    const a1 = await up(member);
+    const a2 = await up(member);
+    const theirs = await up(owner);
+    // someone else's photo cannot be attached
+    await ctx.http.post('/v1/civic-issues').set(auth(member)).send({ category: 'road', description: 'Pothole on main road', attachmentIds: [theirs] }).expect(404);
+    const c = await ctx.http.post('/v1/civic-issues').set(auth(member)).send({ category: 'road', description: 'Pothole on main road', locationText: 'Central Avenue', attachmentIds: [a1, a2] }).expect(201);
+    expect(c.body.attachments.map((f: { id: string }) => f.id).sort()).toEqual([a1, a2].sort());
+    const list = (await ctx.http.get('/v1/civic-issues').set(auth(member)).expect(200)).body;
+    const row = list.find((r: { id: string }) => r.id === c.body.id);
+    expect(row.description).toBe('Pothole on main road');
+    expect(row.attachments).toHaveLength(2);
+    const u = await ctx.http.patch(`/v1/civic-issues/${c.body.id}`).set(auth(member)).send({ attachmentIds: [a2] }).expect(200);
+    expect(u.body.attachments.map((f: { id: string }) => f.id)).toEqual([a2]);
+    const shared = await ctx.http.post(`/v1/civic-issues/${c.body.id}/share`).set(auth(member)).send({ groupId }).expect(201);
+    const feed = (await ctx.http.get(`/v1/community/groups/${groupId}/posts`).set(auth(owner)).expect(200)).body.items;
+    expect(feed.find((p: { id: string }) => p.id === shared.body.id).attachments.map((f: { id: string }) => f.id)).toEqual([a2]);
+    // group members can now see the shared photo
+    await ctx.http.get(`/v1/attachments/${a2}/content`).set(auth(owner)).expect(200);
+  });
+
   it('providers: onboarding → review → approval; verification levels derived from checks; senior support needs screening', async () => {
     const cats = (await ctx.http.get('/v1/services/categories').set(auth(owner)).expect(200)).body;
     const plumbing = cats.find((c: { slug: string }) => c.slug === 'plumbing');

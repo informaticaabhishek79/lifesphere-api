@@ -223,6 +223,20 @@ export const civicIssues = pgTable(
   ],
 );
 
+/** Photos the reporter attached to their own civic issue record. */
+export const civicIssueAttachments = pgTable(
+  'civic_issue_attachments',
+  {
+    issueId: uuid('issue_id')
+      .notNull()
+      .references(() => civicIssues.id, { onDelete: 'cascade' }),
+    attachmentId: uuid('attachment_id')
+      .notNull()
+      .references(() => attachments.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.issueId, t.attachmentId] })],
+);
+
 // ---------------------------------------------------------------- moderation
 export const contentReports = pgTable(
   'content_reports',

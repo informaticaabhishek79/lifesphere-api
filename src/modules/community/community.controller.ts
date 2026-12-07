@@ -99,6 +99,7 @@ export class CivicDto {
   @ApiPropertyOptional({ example: 'Near gate 2 of the park' }) @IsOptional() @IsString() @MaxLength(200) locationText?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() localityId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() officialChannelId?: string;
+  @ApiPropertyOptional({ type: [String], description: "Up to 5 photos uploaded with purpose 'civic'" }) @IsOptional() @IsUUID('all', { each: true }) @ArrayMaxSize(5) attachmentIds?: string[];
 }
 
 class CivicUpdateDto {
@@ -110,6 +111,7 @@ class CivicUpdateDto {
   status?: 'draft' | 'reported_by_user' | 'in_progress' | 'resolved' | 'closed';
   @ApiPropertyOptional({ description: 'Exactly as given by the official channel' }) @IsOptional() @IsString() @MaxLength(80) externalReference?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() officialChannelId?: string;
+  @ApiPropertyOptional({ type: [String], description: 'Replaces the photos on the issue' }) @IsOptional() @IsUUID('all', { each: true }) @ArrayMaxSize(5) attachmentIds?: string[];
 }
 
 class CivicShareDto {

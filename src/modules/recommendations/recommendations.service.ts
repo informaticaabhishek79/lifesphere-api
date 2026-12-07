@@ -4,7 +4,7 @@ import { Actor } from '../../common/auth-context';
 import { forbidden } from '../../common/errors';
 import { PolicyService } from '../../common/policy.service';
 import { Database, DB } from '../../db/db';
-import { communityGroups, groupMemberships, socialFollows, userPreferences, userProfiles } from '../../db/schema';
+import { communityGroups, groupMemberships, posts, socialFollows, userPreferences, userProfiles } from '../../db/schema';
 
 /**
  * LifeSphere 2.0 Phase 5, the "AI layer" item — scoped (per an explicit scoping discussion) to two
@@ -25,7 +25,9 @@ export interface ClubRecommendation {
   slug: string;
   description: string | null;
   category: string | null;
+  visibility: 'public' | 'private' | 'invite_only';
   memberCount: number;
+  postCount: number;
   score: number;
   reasons: ('followed_by_people_you_follow' | 'similar_interest' | 'near_you' | 'popular')[];
 }
@@ -80,6 +82,7 @@ export class RecommendationsService {
         slug: communityGroups.slug,
         description: communityGroups.description,
         category: communityGroups.category,
+        visibility: communityGroups.visibility,
         localityId: communityGroups.localityId,
         memberCount: communityGroups.memberCount,
         createdAt: communityGroups.createdAt,
@@ -129,7 +132,17 @@ export class RecommendationsService {
     });
 
     scored.sort((a, b) => b.score - a.score || b.memberCount - a.memberCount || b.createdAt.getTime() - a.createdAt.getTime());
-    return { items: scored.slice(0, take).map(({ createdAt: _createdAt, localityId: _localityId, ...rest }) => rest) };
+    const top = scored.slice(0, take);
+    const postCounts = new Map<string, number>();
+    if (top.length) {
+      const rows = await this.db
+        .select({ groupId: posts.groupId, n: sql<number>`count(*)::int` })
+        .from(posts)
+        .where(and(inArray(posts.groupId, top.map((g) => g.id)), eq(posts.status, 'published')))
+        .groupBy(posts.groupId);
+      for (const r of rows) if (r.groupId) postCounts.set(r.groupId, r.n);
+    }
+    return { items: top.map(({ createdAt: _createdAt, localityId: _localityId, ...rest }) => ({ ...rest, postCount: postCounts.get(rest.id) ?? 0 })) };
   }
 
   // ------------------------------------------------------------------ people to follow

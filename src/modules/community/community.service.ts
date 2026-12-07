@@ -14,6 +14,7 @@ import {
   attachments,
   bookmarks,
   civicIssues,
+  civicIssueAttachments,
   comments,
   communityGroups,
   groupInvitations,
@@ -622,25 +623,51 @@ export class CommunityService {
 
   // ------------------------------------------------------------------ civic issues
   async civicList(actor: Actor) {
-    return this.db
+    const rows = await this.db
       .select({ issue: civicIssues, channelName: officialChannels.name })
       .from(civicIssues)
       .leftJoin(officialChannels, eq(officialChannels.id, civicIssues.officialChannelId))
       .where(eq(civicIssues.reporterId, actor.userId))
       .orderBy(desc(civicIssues.createdAt));
+    const files = await this.civicFiles(rows.map((r) => r.issue.id));
+    return rows.map((r) => ({ ...r.issue, channelName: r.channelName, attachments: files.get(r.issue.id) ?? [] }));
   }
 
-  async civicCreate(actor: Actor, dto: { category: string; description: string; locationText?: string; localityId?: string; officialChannelId?: string }) {
+  /** Photos per civic issue, oldest first. */
+  private async civicFiles(ids: string[]) {
+    const out = new Map<string, { id: string; mimeType: string }[]>();
+    if (!ids.length) return out;
+    const rows = await this.db
+      .select({ issueId: civicIssueAttachments.issueId, id: attachments.id, mimeType: attachments.mimeType })
+      .from(civicIssueAttachments)
+      .innerJoin(attachments, eq(attachments.id, civicIssueAttachments.attachmentId))
+      .where(and(inArray(civicIssueAttachments.issueId, ids), isNull(attachments.deletedAt)))
+      .orderBy(attachments.createdAt);
+    for (const r of rows) out.set(r.issueId, [...(out.get(r.issueId) ?? []), { id: r.id, mimeType: r.mimeType }]);
+    return out;
+  }
+
+  /** Replace the photos on an issue with the given ones (each must be the reporter's own civic upload). */
+  private async setCivicFiles(actor: Actor, issueId: string, attachmentIds: string[]) {
+    const files = [];
+    for (const aid of [...new Set(attachmentIds)]) files.push(await this.attachmentsSvc.requireOwned(actor.userId, aid, ['civic']));
+    await this.db.delete(civicIssueAttachments).where(eq(civicIssueAttachments.issueId, issueId));
+    if (files.length) await this.db.insert(civicIssueAttachments).values(files.map((f) => ({ issueId, attachmentId: f.id })));
+  }
+
+  async civicCreate(actor: Actor, dto: { category: string; description: string; locationText?: string; localityId?: string; officialChannelId?: string; attachmentIds?: string[] }) {
     if (dto.officialChannelId) {
       const [c] = await this.db.select({ id: officialChannels.id }).from(officialChannels).where(eq(officialChannels.id, dto.officialChannelId));
       if (!c) throw notFound('Official channel');
     }
+    for (const aid of dto.attachmentIds ?? []) await this.attachmentsSvc.requireOwned(actor.userId, aid, ['civic']);
     const [profile] = await this.db.select({ l: userProfiles.localityId }).from(userProfiles).where(eq(userProfiles.userId, actor.userId));
     const [i] = await this.db
       .insert(civicIssues)
       .values({ reporterId: actor.userId, category: dto.category as 'other', description: dto.description, locationText: dto.locationText, localityId: dto.localityId ?? profile?.l ?? null, officialChannelId: dto.officialChannelId })
       .returning();
-    return { ...i, suggestedChannels: await this.suggestChannels(dto.category, await this.policy.countryOf(actor.userId)), notice: 'This is your record. Submit it on the official channel, then add the reference number you receive.' };
+    if (dto.attachmentIds?.length) await this.setCivicFiles(actor, i.id, dto.attachmentIds);
+    return { ...i, attachments: (await this.civicFiles([i.id])).get(i.id) ?? [], suggestedChannels: await this.suggestChannels(dto.category, await this.policy.countryOf(actor.userId)), notice: 'This is your record. Submit it on the official channel, then add the reference number you receive.' };
   }
 
   async suggestChannels(category: string, country?: string | null) {
@@ -659,22 +686,25 @@ export class CommunityService {
 
   async civicGet(actor: Actor, id: string) {
     const i = await this.civic(actor, id);
-    return { ...i, suggestedChannels: await this.suggestChannels(i.category, await this.policy.countryOf(actor.userId)) };
+    return { ...i, attachments: (await this.civicFiles([i.id])).get(i.id) ?? [], suggestedChannels: await this.suggestChannels(i.category, await this.policy.countryOf(actor.userId)) };
   }
 
   /** The user records that THEY reported it on an official channel, with the reference they received. */
-  async civicUpdate(actor: Actor, id: string, dto: { description?: string; locationText?: string; status?: 'draft' | 'reported_by_user' | 'in_progress' | 'resolved' | 'closed'; externalReference?: string; officialChannelId?: string }) {
+  async civicUpdate(actor: Actor, id: string, input: { description?: string; locationText?: string; status?: 'draft' | 'reported_by_user' | 'in_progress' | 'resolved' | 'closed'; externalReference?: string; officialChannelId?: string; attachmentIds?: string[] }) {
+    const { attachmentIds, ...dto } = input;
     const i = await this.civic(actor, id);
+    if (attachmentIds) await this.setCivicFiles(actor, id, attachmentIds);
     if (dto.status === 'reported_by_user' && !(dto.officialChannelId ?? i.officialChannelId)) throw badRequest('Choose which official channel you used', 'channel_required');
     const [u] = await this.db
       .update(civicIssues)
       .set({
         ...Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined)),
         ...(dto.status === 'reported_by_user' && !i.reportedAt ? { reportedAt: new Date() } : {}),
+        updatedAt: new Date(),
       } as Partial<typeof civicIssues.$inferInsert>)
       .where(eq(civicIssues.id, id))
       .returning();
-    return u;
+    return { ...u, attachments: (await this.civicFiles([id])).get(id) ?? [] };
   }
 
   async civicDelete(actor: Actor, id: string) {
@@ -689,6 +719,7 @@ export class CommunityService {
       kind: 'civic_info',
       title: `Civic issue: ${i.category.replace('_', ' ')}`,
       body: `${i.description}${i.locationText ? `\nNear: ${i.locationText}` : ''}${i.externalReference ? `\nOfficial reference: ${i.externalReference}` : ''}`,
+      attachmentIds: ((await this.civicFiles([i.id])).get(i.id) ?? []).map((f) => f.id),
     });
     await this.db.update(civicIssues).set({ postId: post.id }).where(eq(civicIssues.id, id));
     return post;

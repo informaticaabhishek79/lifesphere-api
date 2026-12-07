@@ -120,6 +120,13 @@
       "when": 1796394496029,
       "tag": "0016_inventory_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796658653918,
+      "tag": "0017_civic_photos",
+      "breakpoints": true
     }
   ]
 }
